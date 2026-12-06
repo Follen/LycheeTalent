@@ -1,7 +1,7 @@
 {
-  "build": "12.1.5.70688",
-  "snapshot": "PIN-c798d9ec56072e4e30824290dde53dfc1f36096a36d2d0d149fd5908deb68e7d",
-  "capture": "CAP-4ae2221aa02c512de68fb1b3b667239baa9676aafffef4481e4de9afb5a97a49",
+  "build": "12.1.7.71319",
+  "snapshot": "12.1.7.71319-b4ffa2b837987b0fd448e0fcf2c1174b",
+  "capture": "local-casc-static-db2-12.1.7.71319",
   "specBinding": "Hero selector node observed in WCL spec-filtered rankings; sibling entries from the pinned DB2 choice node.",
   "specs": [
     {
