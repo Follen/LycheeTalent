@@ -13,30 +13,38 @@
   "package": "dist/LycheeTalent-1.1.5.zip",
   "cover": "docs/media/release-cover.png",
   "logo": "docs/media/talent-logo.png",
-  "status": "release-prepared",
+  "status": "platform-versions-verified-dd-approval-unconfirmed",
   "platforms": {
     "dd": {
-      "status": "uploaded-history-detail-verified-author-pending",
+      "status": "uploaded-verified-approval-unconfirmed",
       "share_code": "766554",
       "sn": "40ce264bd1714ceb89132f5157f22869",
-      "version": "1.1.4",
-      "version_sn": "6fd44394afc245fbb223cc6cd678b9d5",
+      "version": "1.1.5",
+      "game_versions": [
+        "12.1.7"
+      ],
+      "op_id": "lychee-talent-1-1-5-dd-20261206",
       "logo_status": "preserved",
-      "package_sha256": "b1528b7417f8e669d4d38932d8cb367303baa99208fa62c0f2148f28852426df",
-      "author_version_verified": false,
-      "detail_version_verified": true,
-      "changelog_verified": true,
-      "cleanup_complete": true,
-      "author_version": "1.1.3",
-      "version_history_verified": true
+      "package_sha256": "e26e8252f34e19bd5b52e6578880d7c2d79ee89cdca89fb2203f69129990bd30",
+      "readback_state": "verified",
+      "verified_fields": [
+        "game_versions",
+        "release_type",
+        "update_desc",
+        "version"
+      ],
+      "approval_status": "not-explicitly-returned"
     },
     "newbeebox": {
       "id": 27799,
       "status": "approved-public",
-      "version": "1.1.4",
-      "file_id": 682214,
+      "version": "1.1.5",
+      "game_versions": [
+        "12.1.7"
+      ],
+      "file_id": 848102,
       "logo_status": "preserved",
-      "package_sha256": "54ab7509026c68230101e89b70cc0c61b3300056ee7d2b218b2b3c1b6344c4cf",
+      "package_bytes": 1358867,
       "package_files": 91,
       "excluded_by_official_cli": [
         "LycheeTalent/Libs/LycheeUI/.lock"
@@ -49,6 +57,14 @@
     "date": "2026-12-06",
     "merged_prs": [
       34
+    ],
+    "source_commit": "b87ca87273a019c393fe23c082e16d167563d5a4",
+    "package_sha256": "e26e8252f34e19bd5b52e6578880d7c2d79ee89cdca89fb2203f69129990bd30",
+    "packages": 14,
+    "verified_files": 92,
+    "records": [
+      "publish/20261206-143043-newbeebox-plugin-update/",
+      "publish/20261206-143043-dd-plugin-update/"
     ]
   }
 }

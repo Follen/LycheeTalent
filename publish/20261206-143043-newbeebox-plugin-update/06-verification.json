@@ -1,0 +1,20 @@
+{
+  "platform": "newbeebox",
+  "mod_id": 27799,
+  "name": "荔枝天赋",
+  "version": "1.1.5",
+  "file_id": 848102,
+  "file_size": 1361209,
+  "game_versions": [
+    "12.1.7"
+  ],
+  "review_status": 1,
+  "review_status_text": "审核通过",
+  "visibility": 1,
+  "visibility_text": "公开",
+  "is_paid": false,
+  "download_url": "https://cdn8.newbeebox.com/mod_file/27799/1.1.5",
+  "changelog_verified": true,
+  "tag": "v1.1.5",
+  "source_commit": "b87ca87273a019c393fe23c082e16d167563d5a4"
+}

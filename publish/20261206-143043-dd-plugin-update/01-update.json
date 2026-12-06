@@ -1,0 +1,19 @@
+{
+  "op_id": "lychee-talent-1-1-5-dd-20261206",
+  "platform": "dd",
+  "action": "update",
+  "target": {
+    "project": "10001",
+    "resource": "plugin",
+    "id": "40ce264bd1714ceb89132f5157f22869"
+  },
+  "artifact": "E:\\wow\\addons\\Lychee Talent\\dist\\LycheeTalent-1.1.5.zip",
+  "metadata": {
+    "version": "1.1.5",
+    "release_type": 1,
+    "game_versions": [
+      "12.1.7"
+    ],
+    "update_desc": "<p>适配魔兽世界正式服 12.1.7（TOC 120107）。</p><p>全量刷新全部 13 职业、40 专精的 WCL 推荐天赋，共 1,917 套（大秘境 560 套、英雄团本 690 套、史诗团本 667 套），并全部通过 12.1.7 节点校验；奶骑毒牙祭坛推荐保持包含“无拘自由”（双自由）。</p>"
+  }
+}

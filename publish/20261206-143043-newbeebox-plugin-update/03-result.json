@@ -1,0 +1,17 @@
+{
+  "uploaded": true,
+  "mod_id": 27799,
+  "mod_name": "",
+  "version": "1.1.5",
+  "game_versions": [
+    "12.1.7"
+  ],
+  "changelog_chars": 144,
+  "zip_root": "addon",
+  "layout": "collection",
+  "addon_count": 14,
+  "skipped_top_files": [],
+  "file_count": 91,
+  "zip_bytes": 1358867,
+  "server_result": {}
+}

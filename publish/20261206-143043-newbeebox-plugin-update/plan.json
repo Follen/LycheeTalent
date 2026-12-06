@@ -1,0 +1,43 @@
+{
+  "platform": "newbeebox",
+  "channel": "official-ncc",
+  "action": "plugin-update",
+  "target": {
+    "id": 27799,
+    "name": "荔枝天赋"
+  },
+  "version": "1.1.5",
+  "previous_version": "1.1.4",
+  "tag": "v1.1.5",
+  "source_commit": "b87ca87273a019c393fe23c082e16d167563d5a4",
+  "archive": {
+    "source_dir": "addon",
+    "packages": 14,
+    "files": 91,
+    "zip_bytes": 1358867,
+    "excluded_by_official_cli": [
+      "LycheeTalent/Libs/LycheeUI/.lock"
+    ]
+  },
+  "game_versions": [
+    "12.1.7"
+  ],
+  "global_write_order": [
+    "newbeebox.push",
+    "newbeebox.readback",
+    "dd.update",
+    "dd.readback"
+  ],
+  "preserve": [
+    "description",
+    "intro",
+    "logo",
+    "screenshots",
+    "categories",
+    "visibility",
+    "commercial_settings",
+    "associations"
+  ],
+  "cleared_fields": [],
+  "authorization": "AGENTS.md 长期发版授权；本批合并 PR #34（适配正式服 12.1.7 并全量刷新 WCL 天赋推荐）并已推送 tag v1.1.5。"
+}

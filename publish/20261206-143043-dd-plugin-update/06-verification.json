@@ -1,0 +1,33 @@
+{
+  "platform": "dd",
+  "channel": "lycheedev-publish",
+  "op_id": "lychee-talent-1-1-5-dd-20261206",
+  "sn": "40ce264bd1714ceb89132f5157f22869",
+  "share_code": "766554",
+  "name": "荔枝天赋",
+  "version": "1.1.5",
+  "game_versions": [
+    "12.1.7"
+  ],
+  "state": "verified",
+  "verified_fields": [
+    "game_versions",
+    "release_type",
+    "update_desc",
+    "version"
+  ],
+  "approval_status": "not-explicitly-returned",
+  "artifact": {
+    "path": "dist/LycheeTalent-1.1.5.zip",
+    "sha256": "e26e8252f34e19bd5b52e6578880d7c2d79ee89cdca89fb2203f69129990bd30",
+    "blake3": "84b706d0b42f1f40688f06c74695e2f6f25c43573df48e14656c7c4297c752b5",
+    "sha1": "1f47f47b8bd9623b596a75026fa4bd7e7c8f1282",
+    "md5": "6c7b141b09d858383345adf38532eecb",
+    "bytes": 1356828,
+    "packages": 14,
+    "files": 92
+  },
+  "tag": "v1.1.5",
+  "source_commit": "b87ca87273a019c393fe23c082e16d167563d5a4",
+  "session_cleanup": "managed-by-lycheedev-publish"
+}
