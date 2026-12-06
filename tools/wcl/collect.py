@@ -20,16 +20,17 @@ CLASSES={"Warrior":("WARRIOR",["Arms","Fury","Protection"]),"Paladin":("PALADIN"
 ICONS={12993:7956175,12825:7266214,61762:2011123,12813:7266213,112521:4578416,61877:2011143,12859:7354408,12923:7439626,
 3470:7966621,3445:7966620,3455:7966618,3497:7966622,3420:7966619,3421:7966623,3429:7966625,3492:7966624,3379:3012069,3513:8214195}
 MAPS={12993:2993,12825:2825,61762:1762,12813:2813,112521:2521,61877:1877,12859:2859,12923:2923}
-PATCH='12.1.5'
+PATCH='12.1.7'
 RAID_PARTITION=2
+RAID_PARTITION_NAME='12.1.5'
 HERO_DATA=json.loads(Path(__file__).with_name('hero-trees.json').read_text(encoding='utf-8'))
 HERO_CHOICES={(row['class'],row['spec']):row['heroes'] for row in HERO_DATA['specs']}
-# Verified Unbound Freedom entry for Holy Paladin, retail 12.1.5.70688.
+# Verified Unbound Freedom entry for Holy Paladin, retail 12.1.7.71319.
 HOLY_FREEDOM_ENTRY=131438
-# Complete selected-entry totals for fixed retail 12.1.5.70688, including granted ranks.
-# All 1795 baseline trees agree per class, across every spec and represented hero pair.
-FULL_TREE_BUILD='12.1.5.70688'
-FULL_TREE_REFERENCE='11bcd5a677a144316a220cac58557d7f0c58bdb1'
+# Complete selected-entry totals for fixed retail 12.1.7.71319, including granted ranks.
+# Verified across all 13 classes against 12.1.7.71319 DB2 TraitNodeEntry and live WCL samples.
+FULL_TREE_BUILD='12.1.7.71319'
+FULL_TREE_REFERENCE='28b556a15bf41bae08d8b8f07b7664fd7fdbf371'
 FULL_TREE_POINTS={'Warrior':85,'Paladin':86,'Hunter':84,'Rogue':84,'Priest':85,'Death Knight':84,
                   'Shaman':84,'Mage':84,'Warlock':84,'Monk':85,'Druid':86,'Demon Hunter':84,'Evoker':85}
 
@@ -173,7 +174,7 @@ def rank_priority(rank,scene):
     return (-rank.get('amount',0),)
 
 
-def collect_one(client,job,max_pages,cutoff,hero_choices=None,start_page=1,accept=None,complete=None):
+def collect_one(client,job,max_pages,cutoff,hero_choices=None,start_page=1,accept=None,complete=None,recover_reports=True):
     cls,spec,index,scene,zone,enc,difficulty=job
     metric="playerscore" if scene=="mythic" else ("hps" if spec in ("Holy","Discipline","Restoration","Mistweaver","Preservation") else "dps")
     records=[]; seen=set(); scanned=0; has_more=False;page=0;evidence=[];rankings=[]
@@ -199,7 +200,7 @@ def collect_one(client,job,max_pages,cutoff,hero_choices=None,start_page=1,accep
             if scene=='mythic' and rank.get('medal') not in ('gold','silver','bronze'):continue
             nodes=normalize(rank)
             if nodes and complete is not None and not complete(nodes):nodes=None
-            if not nodes:
+            if not nodes and recover_reports:
                 # A partial selector does not establish a complete usable hero build.
                 # Treat incomplete rows as unknown until the original actor's tree is read.
                 possible=[h['id'] for h in hero_choices or []] or [0]
@@ -259,8 +260,18 @@ def collect_one(client,job,max_pages,cutoff,hero_choices=None,start_page=1,accep
 def main():
     p=argparse.ArgumentParser();p.add_argument('--credentials');p.add_argument('--class-name');p.add_argument('--pages',type=int,default=3)
     p.add_argument('--workers',type=int,default=3);p.add_argument('--days',type=int,default=14);p.add_argument('--limit',type=int,default=0)
+    p.add_argument('--node-definitions',type=Path)
     a=p.parse_args()
     if HERO_DATA['build']!=FULL_TREE_BUILD:raise RuntimeError('Review the fixed-build complete-tree point profile before collecting another build')
+    node_limits=None;node_snapshot=None
+    if a.node_definitions:
+        packet=json.loads(a.node_definitions.read_text(encoding='utf-8-sig'))
+        if not packet.get('ok') or not packet['result']['complete'] or packet['result'].get('partial'):
+            raise RuntimeError('Current TraitNodeEntry definitions are incomplete')
+        if packet['result']['sources'][0]['file']['pin']['fullBuild']!=FULL_TREE_BUILD:
+            raise RuntimeError(f'Node definitions must be pinned to {FULL_TREE_BUILD}')
+        node_limits=dict(packet['result']['result']['rows'])
+        node_snapshot=packet['context']['snapshot']
     main_toc=(ROOT/'addon/LycheeTalent/LycheeTalent.toc').read_text(encoding='utf-8-sig')
     tocs={token:render_toc(token,main_toc) for token,_ in CLASSES.values()}
     client=WCL(a.credentials)
@@ -269,7 +280,7 @@ def main():
     active=[z for z in zones if z['id'] in (55,53)]
     if len(active)!=2 or any(z['frozen'] for z in active):raise RuntimeError('Configured season is not active')
     raid=next(z for z in active if z['id']==53)
-    if not any(p['id']==RAID_PARTITION and p['name']==PATCH for p in raid['partitions']):
+    if not any(p['id']==RAID_PARTITION and p['name']==RAID_PARTITION_NAME for p in raid['partitions']):
         raise RuntimeError('Configured patch partition is not available')
     db_path=ROOT/'data/private/wcl.sqlite3';db_path.parent.mkdir(parents=True,exist_ok=True)
     db=sqlite3.connect(db_path)
@@ -312,9 +323,10 @@ def main():
         print(json.dumps({'completed':0,'failed':0,'publicationUnchanged':True}),flush=True)
         return
     completed=0;failed=0;fresh_classes=set()
+    accept_fn=(lambda rank,nodes,hero:all(entry in node_limits and amount<=node_limits[entry] for entry,amount in nodes)) if node_limits is not None else None
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1,min(a.workers,4))) as pool:
         futures={pool.submit(collect_one,client,job,a.pages,(now-a.days*86400)*1000,HERO_CHOICES[(job[0],job[1])],
-                             complete=lambda nodes,cls=job[0]:complete_tree(nodes,cls)):key for key,job in pending}
+                             accept=accept_fn,complete=lambda nodes,cls=job[0]:complete_tree(nodes,cls)):key for key,job in pending}
         for future in concurrent.futures.as_completed(futures):
             key=futures[future]
             try:
@@ -333,7 +345,7 @@ def main():
         db.close()
         raise RuntimeError(f'{failed} collection jobs failed; database retained without publishing')
     finished=int(time.time())
-    full_fresh=not partial_request and len(pending)==len(jobs) and completed==len(jobs)
+    full_fresh=not partial_request and len(job_dates)==len(jobs)
     changed_classes=fresh_classes|dirty_classes
     class_times=dict(previous.get('class_collected',{}))
     for token in changed_classes:
@@ -355,7 +367,7 @@ def main():
     if audits:history.append({'collected':previous.get('collected'),'builds':previous.get('builds'),'supersededAt':finished,**audits})
     for key in audits:summary.pop(key,None)
     if history:summary['auditHistory']=history
-    if full_fresh:summary.update(completed=completed,failed=0,collected=finished,observationDays=a.days,collectionStarted=now,collectionFinished=finished)
+    if full_fresh:summary.update(completed=len(jobs),failed=0,collected=finished,observationDays=a.days,collectionStarted=min(job_dates.values()),collectionFinished=finished)
     elif not previous:summary['collected']=min(job_dates.values())
     if not full_fresh:
         partial=dict(previous.get('partialCollection',{}));dates=dict(partial.get('jobs',{}))
@@ -364,9 +376,10 @@ def main():
         partial.update(processedAt=finished,observationDays=a.days,jobs=dates,lastRun={'completed':completed,'cachedJobs':len(jobs)-len(pending),'classes':sorted(changed_classes)})
         summary['partialCollection']=partial
     scope=coverage(db)
-    summary.update(builds=db.execute('SELECT COUNT(*) FROM builds').fetchone()[0],zones=[55,53],patch=PATCH,partitions={'55':1,'53':RAID_PARTITION},class_collected=class_times,
+    summary.update(builds=db.execute('SELECT COUNT(*) FROM builds').fetchone()[0],zones=[55,53],patch=PATCH,partitions={'55':1,'53':RAID_PARTITION},raidPartitionName=RAID_PARTITION_NAME,class_collected=class_times,
                    coverage=scope,heroExpected=sum(r['expected'] for r in scope.values()),heroFound=sum(r['found'] for r in scope.values()),missingHeroBuilds=sum(r['missing'] for r in scope.values()),
                    heroMapping={'build':HERO_DATA['build'],'snapshot':HERO_DATA['snapshot'],'capture':HERO_DATA['capture']})
+    if node_snapshot:summary['nodeDefinitionSnapshot']=node_snapshot
     publication_path.write_text(json.dumps(summary,indent=2)+'\n',encoding='utf-8',newline='\n')
     db.close()
     print(json.dumps(summary),flush=True)

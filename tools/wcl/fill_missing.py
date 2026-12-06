@@ -138,10 +138,15 @@ def insert_new(db, builds):
     return added
 
 
-def load_baseline(state,root):
+def load_baseline(state,root,db=None,baseline_from_db=False):
     """Pin the original published IDs independently of subsequent partial fills."""
     state.execute('CREATE TABLE IF NOT EXISTS baseline_ids(id TEXT PRIMARY KEY,revision TEXT)')
     rows=state.execute('SELECT id,revision FROM baseline_ids').fetchall()
+    if baseline_from_db:
+        if rows:return {bid for bid,_ in rows}
+        ids={bid for bid, in db.execute('SELECT id FROM builds')}
+        state.executemany('INSERT INTO baseline_ids VALUES(?,?)',[(bid,'db-baseline') for bid in sorted(ids)]);state.commit()
+        return ids
     expected=json.loads(subprocess.check_output(['git','show',BASELINE_REVISION+':data/publication.json'],cwd=root))['builds']
     if rows:
         if len(rows)!=expected or any(rev!=BASELINE_REVISION for _,rev in rows):raise RuntimeError('Pinned baseline differs from the original publication')
@@ -224,10 +229,10 @@ def publish_added(db, root, classes, stamp, attempt):
             gap['addedBuilds']=db.execute("SELECT COUNT(*) FROM fill_origins JOIN builds USING(id) WHERE window='partition-lifetime'").fetchone()[0]
         else:gap['addedBuilds']=db.execute("SELECT COUNT(*) FROM builds WHERE json_extract(payload,'$.sourceWindow')='partition-lifetime'").fetchone()[0]
         gap['improvedBuilds']=partial['improvedBuilds']
-        gap['targetCompatibilityBuild']='12.1.5.70688'
+        gap['targetCompatibilityBuild']=FULL_TREE_BUILD
         gap['baselineObservationDays']=meta.get('observationDays',14)
-        gap['baselineRevision']=BASELINE_REVISION
-        gap['completenessProfile']={'build':FULL_TREE_BUILD,'referencePublication':FULL_TREE_REFERENCE,'referenceBuilds':1795,
+        gap['baselineRevision']=attempt.get('baselineRevision',BASELINE_REVISION)
+        gap['completenessProfile']={'build':FULL_TREE_BUILD,'referencePublication':FULL_TREE_REFERENCE,'referenceBuilds':initial_count,
                                     'classSelectedPoints':{CLASSES[cls][0]:points for cls,points in FULL_TREE_POINTS.items()},
                                     'basis':'Exact per-class selected-rank totals in the fixed-build complete reference trees, not a minimum threshold',
                                     'partialRecovery':'Unique original actor CombatantInfo with Summary fallback; validate entry IDs, rank limits and legal hero selector'}
@@ -256,7 +261,7 @@ class NodeCompatibility:
         if not packet.get('ok') or not packet['result']['complete'] or packet['result'].get('partial'):
             raise RuntimeError('Current TraitNodeEntry definitions are incomplete')
         self.build=packet['result']['sources'][0]['file']['pin']['fullBuild']
-        if self.build!='12.1.5.70688':raise RuntimeError('Node definitions must be pinned to 12.1.5.70688')
+        if self.build!=FULL_TREE_BUILD:raise RuntimeError(f'Node definitions must be pinned to {FULL_TREE_BUILD}')
         self.snapshot=packet['context']['snapshot'];self.limits=dict(packet['result']['result']['rows']);self.state=state
         state.execute('CREATE TABLE IF NOT EXISTS rejected_candidates(key TEXT PRIMARY KEY,payload TEXT)');state.commit()
 
@@ -279,7 +284,7 @@ class NodeCompatibility:
         return check
 
 
-def fill(db, state, client, root, scene, pages_per_job, now,window='14-days',compatibility=None,baseline_ids=None,improve_only=False,max_page=None):
+def fill(db, state, client, root, scene, pages_per_job, now,window='14-days',compatibility=None,baseline_ids=None,improve_only=False,max_page=None,recover_reports=True,baseline_revision=BASELINE_REVISION):
     queue,exhausted=make_queue(db,state,scene,window,baseline_ids,improve_only)
     deferred=[item for item in queue if max_page is not None and item['start']>max_page]
     queue=[item for item in queue if max_page is None or item['start']<=max_page]
@@ -300,7 +305,8 @@ def fill(db, state, client, root, scene, pages_per_job, now,window='14-days',com
         if max_page is not None:end=min(end,max_page)
         try:
             result=collect_one(client,item['job'],end,cutoff,item['choices'],start_page=item['start'],accept=compatibility.accept(item['job']) if compatibility else None,
-                               complete=compatibility.complete(item['job']) if compatibility else lambda nodes:complete_tree(nodes,item['job'][0]))
+                               complete=compatibility.complete(item['job']) if compatibility else lambda nodes:complete_tree(nodes,item['job'][0]),
+                               recover_reports=recover_reports)
         except BudgetExhausted:
             # Other jobs may already have all their necessary responses in the cache.
             status='budget_reserved';budget_blocked.append(item['job']);continue
@@ -348,7 +354,7 @@ def fill(db, state, client, root, scene, pages_per_job, now,window='14-days',com
         if added or visited%10==0:print(json.dumps({'jobs':visited,'rankingPages':pages,'addedBuilds':len(added_ids),'latestAdded':[{k:b[k] for k in ('id','heroTree','heroName','level','report','fight')} for b in added],'remainingPoints':client.remaining},ensure_ascii=False),flush=True)
     finished=int(time.time())
     if errors and status=='wave_complete':status='job_errors'
-    attempt={'started':now,'finished':finished,'scene':scene,'jobs':visited,'rankingPages':pages,'addedBuilds':len(added_ids),'improvedBuilds':len(improved_ids),'status':status,'window':window}
+    attempt={'started':now,'finished':finished,'scene':scene,'jobs':visited,'rankingPages':pages,'addedBuilds':len(added_ids),'improvedBuilds':len(improved_ids),'status':status,'window':window,'baselineRevision':baseline_revision}
     scope=publish_added(db,root,added_classes,finished,attempt)
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='pending_publication'").fetchone():db.execute('DELETE FROM pending_publication');db.commit()
     private={**attempt,'addedIDs':added_ids,'improvedIDs':improved_ids,'improveOnly':improve_only,'maxPage':max_page,'deferredJobs':len(deferred),'recoveredUnpublishedBuilds':len(recovered),'budgetBlockedJobs':budget_blocked,'outsideWindow':blocked,'errors':errors,'coverage':scope,'remainingPoints':client.remaining,'pointsResetIn':client.rate['pointsResetIn'],'networkRequests':client.network,'cacheHits':client.hits,'prefixCacheHits':getattr(client,'prefix_hits',0)}
@@ -366,6 +372,8 @@ def main():
     p.add_argument('--pages-per-job',type=int,default=3);p.add_argument('--reserve-points',type=float,default=150);p.add_argument('--plan',action='store_true')
     p.add_argument('--improve-only',action='store_true',help='Recheck only this task\'s existing new IDs, leaving missing targets queued')
     p.add_argument('--max-page',type=int,help='Absolute page cap; defer jobs already beyond it without marking them exhausted')
+    p.add_argument('--baseline-from-db',action='store_true',help='Pin baseline build IDs from the current SQLite database')
+    p.add_argument('--rankings-only',action='store_true',help='Use complete talent trees returned directly in rankings without querying individual report logs')
     a=p.parse_args()
     if a.pages_per_job<1:p.error('--pages-per-job must be positive')
     if a.max_page is not None and a.max_page<1:p.error('--max-page must be positive')
@@ -373,7 +381,7 @@ def main():
     db=sqlite3.connect(a.database,timeout=60);state=sqlite3.connect(a.cache,timeout=60)
     for connection in (db,state):connection.execute('PRAGMA journal_mode=WAL')
     initialize(state)
-    baseline=load_baseline(state,ROOT)
+    baseline=load_baseline(state,ROOT,db,a.baseline_from_db)
     seed_origins(db,state,baseline)
     if a.plan:
         queue,done=make_queue(db,state,a.scene,a.window,baseline,a.improve_only);print(json.dumps({'pendingJobs':len(queue),'pendingHeroes':sum(len(r['choices']) for r in queue),'exhaustedHeroes':sum(len(r['choices']) for r in done)}));return
@@ -384,7 +392,7 @@ def main():
         with sqlite3.connect(a.source_cache) as source:
             for code,fight,payload in source.execute('SELECT code,fight,payload FROM fights'):
                 value=concurrent.futures.Future();value.set_result(json.loads(payload));client._combatants[(code,fight)]=value
-    fill(db,state,client,ROOT,a.scene,a.pages_per_job,int(time.time()),a.window,compatibility,baseline,a.improve_only,a.max_page)
+    fill(db,state,client,ROOT,a.scene,a.pages_per_job,int(time.time()),a.window,compatibility,baseline,a.improve_only,a.max_page,recover_reports=not a.rankings_only,baseline_revision='db-baseline' if a.baseline_from_db else BASELINE_REVISION)
 
 
 if __name__=='__main__':main()

@@ -11,7 +11,7 @@ Open talents. Pick the encounter. Double-click to apply.
 [简体中文](README.md) · [English](README.en.md)
 
 [![Version](https://img.shields.io/badge/version-1.1.4-d53c49?style=flat-square)](Changelog.md)
-[![WoW](https://img.shields.io/badge/WoW-Retail%2012.1.5-6d587c?style=flat-square)](#installation)
+[![WoW](https://img.shields.io/badge/WoW-Retail%2012.1.7-6d587c?style=flat-square)](#installation)
 [![Lua](https://img.shields.io/badge/Lua-5.1-2c2d72?style=flat-square&logo=lua)](addon/LycheeTalent)
 [![Classes](https://img.shields.io/badge/classes-13-b79857?style=flat-square)](#recommendations)
 [![Specs](https://img.shields.io/badge/specs-40-536b85?style=flat-square)](#recommendations)
@@ -52,13 +52,13 @@ Encounter reminders offer matching recommendations or linked personal builds. **
 2. For source downloads, copy `LycheeTalent` and every `LycheeTalent_Data_*` folder from `addon` into `_retail_/Interface/AddOns/`. Release packages contain these folders directly.
 3. Enable the addon and data packages, then open the native talent window or type `/lt`.
 
-Requires Retail 12.1.5 (interface 120105). No Lychee Launcher or WCL credentials are needed. Class data loads on demand. Chinese and English interfaces are included.
+Requires Retail 12.1.7 (interface 120107). No Lychee Launcher or WCL credentials are needed. Class data loads on demand. Chinese and English interfaces are included.
 
 ## Recommendations
 
-The snapshot was collected on **2026-10-31 (UTC)** across 13 classes, 40 specializations, eight Mythic+ scenarios and raid encounters, with recommendations separated by hero talent tree and raid difficulty. Holy Paladin now uses the global rankings; both hero trees' Altar of Fangs recommendations require Unbound Freedom in the original log. See the [publication record](data/publication.json) for collection time, counts and coverage.
+The snapshot was collected on **2026-12-06 (UTC)** across 13 classes, 40 specializations, eight Mythic+ scenarios and raid encounters, with recommendations separated by hero talent tree and raid difficulty. Holy Paladin now uses the global rankings; both hero trees' Altar of Fangs recommendations require Unbound Freedom in the original log. See the [publication record](data/publication.json) for collection time, counts and coverage.
 
-Each Mythic+ recommendation is the highest timed key with complete original talents for its dungeon, specialization and hero tree; equal keys favor shorter runs. Collection used a 14-day window, up to ten ranking pages per priority Mythic+ combination and three elsewhere. A hero tree without a complete record in that sample remains empty. Data ships with addon updates. Gear, group and strategy still matter.
+Each Mythic+ recommendation is the highest timed key with complete original talents for its dungeon, specialization and hero tree; equal keys favor shorter runs. Collection ran a 14-day full pass (up to three pages per combination) followed by partition-lifetime gap filling up to page six verified against 12.1.7 DB2 node definitions. A hero tree without a complete record in that sample remains empty. Data ships with addon updates. Gear, group and strategy still matter.
 
 [Screenshots](docs/media/README.md) · [Performance](PERFORMANCE.md) · [Changes](Changelog.md) · [Development](docs/development.md) · [Feedback](https://github.com/Follen/LycheeTalent/issues)
 

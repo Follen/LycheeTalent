@@ -106,7 +106,7 @@ class FillMissingTests(unittest.TestCase):
     def compatibility(self, extra=None):
         rows=[[i,1] for i in range(1000,1084)]+[[123393,1]]
         if extra:rows+=extra
-        packet={'ok':True,'context':{'snapshot':'fixed-test-pin'},'result':{'complete':True,'partial':False,'sources':[{'file':{'pin':{'fullBuild':'12.1.5.70688'}}}],'result':{'rows':rows}}}
+        packet={'ok':True,'context':{'snapshot':'fixed-test-pin'},'result':{'complete':True,'partial':False,'sources':[{'file':{'pin':{'fullBuild':'12.1.7.71319'}}}],'result':{'rows':rows}}}
         return NodeCompatibility(packet,self.state)
     def test_static_rejection_does_not_hide_a_lower_valid_original_tree(self):
         invalid=self.rank();invalid['hardModeLevel']=25;invalid['report']={'code':'invalid','fightID':1};invalid['talents'].append({'talentID':999999,'points':1})
@@ -140,7 +140,7 @@ class FillMissingTests(unittest.TestCase):
             result=fill(self.db,self.state,client,self.root,'mythic',3,200,'partition-lifetime',self.compatibility())
         self.assertEqual(result['addedBuilds'],1)
         b=json.loads(self.db.execute('SELECT payload FROM builds WHERE id=?',(wanted_id(self.job,HERO_CHOICES[('Warrior','Arms')][1]),)).fetchone()[0])
-        self.assertEqual(b['patch'],'12.1');self.assertEqual(b['targetCompatibilityBuild'],'12.1.5.70688')
+        self.assertEqual(b['patch'],'12.1');self.assertEqual(b['targetCompatibilityBuild'],'12.1.7.71319')
         self.assertEqual(json.loads((self.root/'data/publication.json').read_text())['gapFill']['window'],'partition-lifetime')
     def cross_wave_improvement(self,new_level,new_duration):
         baseline={self.old['id']};low=self.rank();low['hardModeLevel']=22;low['duration']=100
