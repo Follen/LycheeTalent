@@ -1,7 +1,7 @@
 {
   "name": "荔枝天赋",
   "name_en": "Lychee Talent",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "author": "Follen",
   "game": "World of Warcraft",
   "branch": "retail",
@@ -10,10 +10,10 @@
   "summary_en": "Encounter-based WCL builds, personal loadouts, independent action bars and timely switch reminders.",
   "repository": "https://github.com/Follen/LycheeTalent",
   "license": "LicenseRef-Lychee-NC-1.0",
-  "package": "dist/LycheeTalent-1.1.4.zip",
+  "package": "dist/LycheeTalent-1.1.5.zip",
   "cover": "docs/media/release-cover.png",
   "logo": "docs/media/talent-logo.png",
-  "status": "platform-history-detail-verified-dd-author-pending",
+  "status": "release-prepared",
   "platforms": {
     "dd": {
       "status": "uploaded-history-detail-verified-author-pending",
@@ -45,18 +45,10 @@
   },
   "description_revision_status": "newbeebox-synced-dd-rejected-sensitive-word",
   "release": {
-    "tag": "v1.1.4",
-    "date": "2026-11-01",
+    "tag": "v1.1.5",
+    "date": "2026-12-06",
     "merged_prs": [
-      33
-    ],
-    "source_commit": "8feb31f695eebdc5a18aa08bdb2d9f87f28a3d2e",
-    "package_sha256": "b1528b7417f8e669d4d38932d8cb367303baa99208fa62c0f2148f28852426df",
-    "packages": 14,
-    "verified_files": 92,
-    "records": [
-      "publish/20261101-010620-newbeebox-plugin-update/",
-      "publish/20261101-010620-dd-plugin-update/"
+      34
     ]
   }
 }
